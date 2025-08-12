@@ -1,0 +1,48 @@
+-- Auto Rejoin Script (AFK / Disconnect) for Roblox
+-- Stable Version
+
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
+
+-- Fungsi buat rejoin
+local function Rejoin()
+    task.spawn(function()
+        repeat task.wait() until game:IsLoaded()
+        TeleportService:Teleport(game.PlaceId, LocalPlayer)
+    end)
+end
+
+-- 1. Kalau teleport gagal
+LocalPlayer.OnTeleport:Connect(function(State)
+    if State == Enum.TeleportState.Failed then
+        Rejoin()
+    end
+end)
+
+-- 2. Kalau player ilang (disconnect)
+Players.PlayerRemoving:Connect(function(player)
+    if player == LocalPlayer then
+        Rejoin()
+    end
+end)
+
+-- 3. Kalau muncul error prompt (termasuk AFK kick)
+CoreGui.RobloxPromptGui.promptOverlay.ChildAdded:Connect(function(child)
+    if child:IsA("Frame") and child.Name == "ErrorPrompt" then
+        local retry = child:FindFirstChild("MessageArea", true)
+        if retry then
+            Rejoin()
+        end
+    end
+end)
+
+-- 4. Cek terus koneksi
+task.spawn(function()
+    while task.wait(5) do
+        if not game:IsLoaded() then
+            Rejoin()
+        end
+    end
+end)
